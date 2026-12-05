@@ -41,20 +41,30 @@ function subscribe(listener: () => void) {
 export function rememberCase(sessionId: string, firstQuestion: string) {
   const list = read();
   const existing = list.find((c) => c.sessionId === sessionId);
-  cache = [
-    {
-      sessionId,
-      title: existing?.title ?? truncate(firstQuestion),
-      time: new Date().toISOString(),
-    },
-    ...list.filter((c) => c.sessionId !== sessionId),
-  ].slice(0, MAX_CASES);
+  const entry = {
+    sessionId,
+    title: existing?.title ?? truncate(firstQuestion),
+    time: new Date().toISOString(),
+  };
+  store([entry, ...list.filter((c) => c.sessionId !== sessionId)].slice(0, MAX_CASES));
+}
+
+function store(list: CaseSummary[]) {
+  cache = list;
   try {
     localStorage.setItem(KEY, JSON.stringify(cache));
   } catch {
     // the in-memory list still works for this tab
   }
   listeners.forEach((notify) => notify());
+}
+
+export function removeCase(sessionId: string) {
+  store(read().filter((c) => c.sessionId !== sessionId));
+}
+
+export function clearCases() {
+  store([]);
 }
 
 export function useStoredCases() {

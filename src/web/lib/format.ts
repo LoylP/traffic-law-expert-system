@@ -7,6 +7,11 @@ export function formatMoney(value: number): string {
   return `${money.format(value)}\u00a0₫`;
 }
 
+/** Amounts inside server-written sentences: "12.500.000 đồng" -> "12.500.000 ₫". */
+export function withCurrencySign(text: string): string {
+  return text.replace(/(\d{1,3}(?:\.\d{3})+)\s*đồng/g, "$1\u00a0₫");
+}
+
 type CitationParts = { decree: string; article: string; clause?: string; point?: string };
 
 /** "ND168-D7-K7-Pc" -> parts; null when the ID has another shape. */
@@ -36,6 +41,15 @@ const DECREES: Record<string, string> = {
   "123": "NĐ 123/2021/NĐ-CP",
   "168": "NĐ 168/2024/NĐ-CP",
 };
+
+/** "Đ7 K7 c" */
+export function citationChip(citationId: string): string {
+  const parts = parseCitation(citationId);
+  if (!parts) return citationId;
+  return [`Đ${parts.article}`, parts.clause ? `K${parts.clause}` : "", parts.point ?? ""]
+    .filter(Boolean)
+    .join(" ");
+}
 
 /** "NĐ 168/2024/NĐ-CP, Điều 7 Khoản 7 Điểm c" (for the clipboard). */
 export function citationFull(citationId: string): string {
@@ -76,12 +90,13 @@ export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function dayGroup(date: Date, now = new Date()): string {
+export const AGE_GROUPS = ["Hôm nay", "7 ngày trước", "Cũ hơn"] as const;
+
+export function ageGroup(date: Date, now = new Date()): (typeof AGE_GROUPS)[number] {
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOf(now) - startOf(date)) / 86_400_000);
-  if (days <= 0) return "Hôm nay";
-  if (days === 1) return "Hôm qua";
-  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  if (days <= 0) return AGE_GROUPS[0];
+  return days <= 7 ? AGE_GROUPS[1] : AGE_GROUPS[2];
 }
 
 export function truncate(text: string, length = 60): string {

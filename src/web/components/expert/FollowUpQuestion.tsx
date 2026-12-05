@@ -16,7 +16,7 @@ type FollowUpQuestionProps = {
 
 export function FollowUpQuestion({ questions, known, onAnswer }: FollowUpQuestionProps) {
   // Asked one at a time: a bare number is matched to the first pending question.
-  const [question, ...later] = questions;
+  const [question] = questions;
   const [value, setValue] = useState("");
   const inputId = useId();
   const { valueLabel } = useLabels();
@@ -24,22 +24,18 @@ export function FollowUpQuestion({ questions, known, onAnswer }: FollowUpQuestio
 
   const numeric = question.input_type === "number";
   const disabled = !onAnswer;
-  const recorded = known.map((fact) => {
-    const text = `${fieldLabel(fact.field)}: ${valueLabel(fact.value, fact.field)}`;
-    return fact.origin === "derived" ? `${text} (suy ra từ ${fact.derived_from})` : text;
-  });
+  const recognised = known
+    .filter((fact) => fact.origin !== "derived")
+    .map((fact) => `${fieldLabel(fact.field)}: ${valueLabel(fact.value, fact.field)}`);
 
   return (
     <section
       aria-label="Cần bổ sung thông tin"
-      className="space-y-3 rounded-2xl border-2 border-warn-line bg-warn-soft p-4"
+      className="space-y-4 rounded-xl border border-warn-line bg-warn-soft p-5"
     >
       <div className="flex gap-2.5">
-        <CircleHelp size={20} aria-hidden className="mt-0.5 shrink-0 text-warn-fg" />
-        <div>
-          <p className="text-xs font-semibold text-warn-fg">Cần bổ sung thông tin</p>
-          <p className="font-semibold">{question.text}</p>
-        </div>
+        <CircleHelp size={22} aria-hidden className="mt-0.5 shrink-0 text-warn-fg" />
+        <h3 className="text-lg leading-snug font-semibold">{question.text}</h3>
       </div>
 
       {question.options.length > 0 && (
@@ -96,14 +92,9 @@ export function FollowUpQuestion({ questions, known, onAnswer }: FollowUpQuestio
         </form>
       )}
 
-      {later.length > 0 && (
-        <p className="text-[13px] text-fg-muted">
-          Sẽ hỏi tiếp: {later.map((item) => item.text).join(" ")}
-        </p>
-      )}
-      {recorded.length > 0 && (
-        <p className="border-t border-warn-line pt-2 text-[13px] text-fg-muted">
-          <span className="font-semibold">Đã ghi nhận:</span> {recorded.join(" · ")}
+      {recognised.length > 0 && (
+        <p className="text-[13px] break-words text-fg-muted">
+          <span className="font-semibold">Đã biết:</span> {recognised.join(" · ")}
         </p>
       )}
     </section>

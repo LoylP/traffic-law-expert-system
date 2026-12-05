@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Design tokens. Light is the default; dark follows the system unless the
-   user picked a theme (data-theme on <html>).
+   Design tokens. Light is the default; dark applies when the user picks it
+   (data-theme on <html>).
 --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
@@ -16,12 +16,14 @@
   --fg-muted: #414d63;
   --fg-subtle: #566176;
 
-  --primary: #1d4ed8;
-  --primary-hover: #1e40af;
+  --primary: #0047ab;
+  --primary-hover: #003a8c;
   --primary-fg: #ffffff;
-  --accent: #1d4ed8;
-  --accent-soft: #eef3ff;
-  --accent-line: #c7d6fb;
+  --accent: #0047ab;
+  --accent-soft: #eaf1fc;
+  --accent-line: #bcd0ef;
+  /* large bold figures only: contrast on white is about 3:1 */
+  --highlight: #e8710a;
 
   --warn-fg: #8a3b0a;
   --warn-soft: #fff8e6;
@@ -49,48 +51,7 @@
   --shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 8px rgb(15 23 42 / 0.03);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #0b101b;
-    --surface: #131a29;
-    --surface-2: #1b2437;
-    --line: #273248;
-    --line-strong: #3c4a66;
-    --fg: #e7ebf3;
-    --fg-muted: #bcc5d6;
-    --fg-subtle: #99a5ba;
-    --primary: #2f5fdc;
-    --primary-hover: #3d6ee8;
-    --primary-fg: #ffffff;
-    --accent: #9ab8ff;
-    --accent-soft: #17254a;
-    --accent-line: #2d447e;
-    --warn-fg: #fbd38d;
-    --warn-soft: #2a2010;
-    --warn-line: #6b5120;
-    --danger-fg: #fda4b4;
-    --danger-soft: #321520;
-    --danger-line: #6d2b3d;
-    --good-fg: #86e3ba;
-    --good-soft: #0f2a21;
-    --good-line: #22604a;
-    --bad-fg: #fdba8c;
-    --bad-soft: #301c10;
-    --bad-line: #704023;
-    --neutral-soft: #1b2436;
-    --neutral-line: #34425c;
-    --hl-vehicle: #1f3566;
-    --hl-act: #55202f;
-    --hl-measure: #4d3a0d;
-    --hl-circumstance: #542f14;
-    --hl-event: #362a63;
-    --hl-other: #15452f;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  }
-}
-
-/* Same values as the media query above, for an explicit choice. */
+/* Dark is an explicit choice (ThemeToggle). */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0b101b;
@@ -101,8 +62,9 @@
   --fg: #e7ebf3;
   --fg-muted: #bcc5d6;
   --fg-subtle: #99a5ba;
-  --primary: #2f5fdc;
-  --primary-hover: #3d6ee8;
+  --highlight: #ff9a3d;
+  --primary: #1d62c9;
+  --primary-hover: #2a72dc;
   --primary-fg: #ffffff;
   --accent: #9ab8ff;
   --accent-soft: #17254a;
@@ -145,6 +107,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-line: var(--accent-line);
+  --color-highlight: var(--highlight);
   --color-warn-fg: var(--warn-fg);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
@@ -226,15 +189,22 @@
   animation: slide-right 200ms ease-out;
 }
 
-.sheet-bottom {
-  inset: auto 0 0 0;
-  width: 100%;
-  height: 85dvh;
-  border-radius: 16px 16px 0 0;
+.sheet-right {
+  inset: 0 0 0 auto;
+  width: min(440px, 100%);
+  height: 100dvh;
 }
 
-.sheet-bottom[open] {
-  animation: slide-up 200ms ease-out;
+.sheet-right[open] {
+  animation: slide-left 200ms ease-out;
+}
+
+.sheet-confirm {
+  inset: 0;
+  margin: auto;
+  width: min(380px, calc(100% - 32px));
+  height: fit-content;
+  border-radius: 12px;
 }
 
 .sheet-center {
@@ -251,10 +221,9 @@
   }
 }
 
-@keyframes slide-up {
+@keyframes slide-left {
   from {
-    transform: translateY(40%);
-    opacity: 0;
+    transform: translateX(100%);
   }
 }
 

@@ -1,9 +1,11 @@
 import json
+import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -102,9 +104,29 @@ class HistoryResponse(BaseModel):
     items: List[Dict[str, Any]]
 
 
+class ClientConfig(BaseModel):
+    allow_history_delete: bool
+
+
+class DeleteHistoryResponse(BaseModel):
+    success: bool
+    deleted: int
+
+
+def history_delete_allowed() -> bool:
+    """Deleting history is off unless ALLOW_HISTORY_DELETE is set (the API has no login)."""
+    return os.getenv("ALLOW_HISTORY_DELETE", "false").strip().lower() in {"1", "true", "yes"}
+
+
+def require_history_delete() -> None:
+    if not history_delete_allowed():
+        raise HTTPException(status_code=403, detail="Máy chủ không cho phép xoá lịch sử")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("🚀 Đang khởi tạo FastAPI app...")
+    load_dotenv()
 
     if not KG_NODES_FILE.exists():
         raise FileNotFoundError(f"Không tìm thấy file KG: {KG_NODES_FILE}")
@@ -150,6 +172,11 @@ def root():
         "message": "Traffic Law Search API is running",
         "docs": "/docs"
     }
+
+
+@app.get("/config", response_model=ClientConfig)
+def client_config():
+    return ClientConfig(allow_history_delete=history_delete_allowed())
 
 
 @app.post("/search/hybrid", response_model=SearchResponse)
@@ -393,6 +420,27 @@ def get_llm_history(
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi lấy lịch sử llm: {str(e)}")
+
+
+@app.delete("/history/sessions", response_model=DeleteHistoryResponse)
+def delete_all_sessions():
+    require_history_delete()
+    try:
+        history_db: QueryHistoryDB = app.state.history_db
+        return DeleteHistoryResponse(success=True, deleted=history_db.delete_consult_sessions())
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi xoá lịch sử: {str(e)}")
+
+
+@app.delete("/history/sessions/{session_id}", response_model=DeleteHistoryResponse)
+def delete_session(session_id: str):
+    require_history_delete()
+    try:
+        history_db: QueryHistoryDB = app.state.history_db
+        deleted = history_db.delete_consult_session(session_id)
+        return DeleteHistoryResponse(success=True, deleted=deleted)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi xoá phiên: {str(e)}")
 
 
 @app.get("/history/{history_id}")

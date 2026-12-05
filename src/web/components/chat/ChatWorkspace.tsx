@@ -22,7 +22,8 @@ import {
   useStoredCases,
 } from "@/lib/cases";
 import { newId, truncate } from "@/lib/format";
-import { useMediaQuery } from "@/lib/hooks";
+import { deleteAll, scheduleDelete, useDeletion } from "@/lib/deletion";
+import { useAllowDelete, useMediaQuery } from "@/lib/hooks";
 import type { ChatMode, ChatTurn, HistoryItem } from "@/types/chat";
 
 type Conversation = {
@@ -48,6 +49,8 @@ export function ChatWorkspace() {
 
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const storedCases = useStoredCases();
+  const allowDelete = useAllowDelete();
+  const { hidden, revision } = useDeletion();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   // Replaced with the conversation, so a late response never lands in a new case.
@@ -63,7 +66,7 @@ export function ChatWorkspace() {
       });
   }, []);
 
-  useEffect(refreshHistory, [refreshHistory]);
+  useEffect(refreshHistory, [refreshHistory, revision]);
 
   // Show the latest question at the top, with its answer below.
   useEffect(() => {
@@ -150,6 +153,20 @@ export function ChatWorkspace() {
     }
   };
 
+  const removeSession = (id: string) => {
+    scheduleDelete(id);
+    // The menu drawer is modal and would cover the undo button.
+    setMenuOpen(false);
+    if (id === sessionId) reset(emptyConversation());
+  };
+
+  const removeAll = async () => {
+    setMenuOpen(false);
+    if (!(await deleteAll())) return;
+    setHistory((items) => items.filter((item) => item.api_type !== "consult"));
+    reset(emptyConversation());
+  };
+
   const prefill = (text: string) => {
     setDraft(text);
     inputRef.current?.focus();
@@ -169,7 +186,7 @@ export function ChatWorkspace() {
     explained?.kind === "consult" ? (
       <ExplanationPanel
         key={explained.id}
-        explanation={explained.result.explanation}
+        result={explained.result}
         messages={explainedMessages}
         onClose={() => setExplainedId(null)}
       />
@@ -183,10 +200,13 @@ export function ChatWorkspace() {
   const title = heading ? truncate(heading) : "Vụ việc mới";
 
   const sidebarProps: SidebarProps = {
-    cases: mergeCases(storedCases, history),
+    cases: mergeCases(storedCases, history).filter((item) => !hidden.has(item.sessionId)),
     activeId: sessionId,
     onNewCase: startCase,
     onOpenCase: openCase,
+    onDeleteCase: allowDelete ? removeSession : undefined,
+    onDeleteAll: allowDelete ? () => void removeAll() : undefined,
+    busyId: pending ? sessionId : null,
     mode,
     onModeChange: (next) => {
       setMode(next);
@@ -220,7 +240,7 @@ export function ChatWorkspace() {
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-4">
           <div className="mx-auto h-full max-w-[760px]">
             {turns.length === 0 && !closed ? (
-              <WelcomeScreen onPick={(text) => void send(text)} />
+              <WelcomeScreen onPick={prefill} />
             ) : (
               <div aria-live="polite" aria-relevant="additions" className="space-y-5 pt-5 pb-16">
                 {turns.map((turn, index) => {
@@ -250,7 +270,7 @@ export function ChatWorkspace() {
           </div>
         </div>
 
-        <div className="shrink-0 px-4 pb-2">
+        <div className="shrink-0 px-4 pb-4">
           <div className="mx-auto max-w-[760px] space-y-2">
             {closed ? (
               <Callout icon={Clock}>
@@ -272,14 +292,16 @@ export function ChatWorkspace() {
                     ? "Mô tả tình huống: loại xe, hành vi, nồng độ cồn, tốc độ…"
                     : "Nhập hành vi cần tra cứu…"
                 }
-                showQuickStarts={mode === "expert" && turns.length === 0 && !pending}
+                large={turns.length === 0}
                 inputRef={inputRef}
               />
             )}
-            <p className="text-center text-xs text-fg-subtle">
-              Kết quả mang tính tham khảo, không thay thế quyết định xử phạt của cơ quan có thẩm
-              quyền.
-            </p>
+            {mode !== "expert" && (
+              <p className="text-center text-xs text-fg-subtle">
+                Kết quả mang tính tham khảo, không thay thế quyết định xử phạt của cơ quan có thẩm
+                quyền.
+              </p>
+            )}
           </div>
         </div>
       </main>
@@ -287,8 +309,8 @@ export function ChatWorkspace() {
       {isDesktop ? (
         panel && (
           <aside
-            aria-label="Giải thích"
-            className="animate-enter w-[clamp(380px,29vw,420px)] shrink-0 border-l border-line bg-surface"
+            aria-label="Giải thích kết quả"
+            className="animate-enter w-[clamp(380px,31vw,440px)] shrink-0 border-l border-line bg-surface"
           >
             {panel}
           </aside>
@@ -297,8 +319,8 @@ export function ChatWorkspace() {
         <Sheet
           open={panel !== null}
           onClose={() => setExplainedId(null)}
-          side="bottom"
-          label="Vì sao?"
+          side="right"
+          label="Giải thích kết quả"
         >
           {panel}
         </Sheet>

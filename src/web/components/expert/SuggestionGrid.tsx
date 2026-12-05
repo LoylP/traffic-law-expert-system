@@ -43,7 +43,7 @@ export function SuggestionGrid({ onPick }: { onPick: (text: string) => void }) {
           <button
             type="button"
             onClick={() => onPick(text)}
-            className="flex h-full w-full flex-col gap-2 rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-accent-line hover:bg-accent-soft"
+            className="flex h-full w-full flex-col gap-2 rounded-xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-accent-line hover:bg-accent-soft"
           >
             <span className="flex items-center gap-2 font-semibold">
               <Icon size={18} aria-hidden className="shrink-0 text-accent" />

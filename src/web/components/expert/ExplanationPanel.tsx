@@ -1,65 +1,60 @@
-import { BadgeAlert, BadgeCheck, ChevronDown, X } from "lucide-react";
+"use client";
 
-import { CitationBlock } from "@/components/expert/CitationBlock";
+import clsx from "clsx";
+import { BadgeAlert, BadgeCheck, X } from "lucide-react";
+import { useId, useState, type KeyboardEvent } from "react";
+
 import { EvidenceHighlight } from "@/components/expert/EvidenceHighlight";
-import { FactTable } from "@/components/expert/FactTable";
-import { PenaltySteps } from "@/components/expert/PenaltySteps";
+import { FactChips } from "@/components/expert/FactChips";
+import { LegalBasis } from "@/components/expert/LegalBasis";
 import { ReasoningTimeline } from "@/components/expert/ReasoningTimeline";
 import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/Button";
-import type { Explanation } from "@/types/chat";
+import type { ConsultResponse, Explanation } from "@/types/chat";
 
-function Section({
-  title,
-  count,
-  defaultOpen = false,
-  children,
-}: {
-  title: string;
-  count?: number;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <details open={defaultOpen} className="group border-b border-line last:border-b-0">
-      <summary className="flex list-none items-center gap-2 px-4 py-3 font-semibold hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-        <span className="flex-1">{title}</span>
-        {count !== undefined && <span className="text-xs text-fg-subtle">{count}</span>}
-        <ChevronDown size={18} aria-hidden className="text-fg-subtle group-open:rotate-180" />
-      </summary>
-      <div className="space-y-4 px-4 pt-1 pb-4">{children}</div>
-    </details>
-  );
-}
+const TABS = ["Dữ kiện nhận diện", "Chuỗi suy luận", "Căn cứ & cách tính"] as const;
 
 function Faithfulness({ explanation }: { explanation: Explanation }) {
   if (explanation.legal_citations.length === 0) return <Badge>Chưa có trích dẫn</Badge>;
   return explanation.faithfulness_ok ? (
     <Badge tone="good">
       <BadgeCheck size={14} aria-hidden />
-      Trích dẫn khớp trace
+      Trích dẫn khớp chuỗi suy luận
     </Badge>
   ) : (
     <Badge tone="warn">
       <BadgeAlert size={14} aria-hidden />
-      Trích dẫn chưa khớp trace
+      Trích dẫn chưa khớp chuỗi suy luận
     </Badge>
   );
 }
 
 type ExplanationPanelProps = {
-  explanation: Explanation;
+  result: ConsultResponse;
   /** What the user typed in this case, for evidence highlighting. */
   messages: string[];
   onClose?: () => void;
 };
 
-export function ExplanationPanel({ explanation, messages, onClose }: ExplanationPanelProps) {
+export function ExplanationPanel({ result, messages, onClose }: ExplanationPanelProps) {
+  const [tab, setTab] = useState(0);
+  const id = useId();
+  const { explanation } = result;
+
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (tab + step + TABS.length) % TABS.length;
+    setTab(next);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
+      <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Vì sao?</h2>
+          <h2 className="text-base font-semibold">Giải thích kết quả</h2>
           <Faithfulness explanation={explanation} />
         </div>
         {onClose && (
@@ -68,25 +63,44 @@ export function ExplanationPanel({ explanation, messages, onClose }: Explanation
           </IconButton>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <Section title="Dữ kiện" count={explanation.facts_used.length} defaultOpen>
-          <EvidenceHighlight messages={messages} facts={explanation.facts_used} />
-          <FactTable facts={explanation.facts_used} />
-        </Section>
-        <Section title="Chuỗi suy luận" count={explanation.chain.length} defaultOpen>
-          <ReasoningTimeline steps={explanation.chain} />
-        </Section>
-        <Section title="Căn cứ pháp lý" count={explanation.legal_citations.length}>
-          {explanation.legal_citations.map((citation) => (
-            <CitationBlock key={citation.citation_id} citation={citation} />
-          ))}
-          {explanation.legal_citations.length === 0 && (
-            <p className="text-sm text-fg-muted">Chưa có căn cứ được áp dụng.</p>
-          )}
-        </Section>
-        <Section title="Tính mức phạt">
-          <PenaltySteps lines={explanation.penalty_calc} />
-        </Section>
+      <div role="tablist" onKeyDown={move} className="flex border-b border-line px-2">
+        {TABS.map((name, index) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`${id}-tab-${index}`}
+            aria-selected={tab === index}
+            aria-controls={`${id}-panel`}
+            tabIndex={tab === index ? 0 : -1}
+            onClick={() => setTab(index)}
+            className={clsx(
+              "-mb-px flex-1 border-b-2 px-1 py-2 text-[13px] font-semibold",
+              tab === index
+                ? "border-accent text-accent"
+                : "border-transparent text-fg-subtle hover:text-fg",
+            )}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div
+        key={tab}
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-tab-${tab}`}
+        tabIndex={0}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4"
+      >
+        {tab === 0 && (
+          <>
+            <EvidenceHighlight messages={messages} facts={explanation.facts_used} />
+            <FactChips facts={explanation.facts_used} />
+          </>
+        )}
+        {tab === 1 && <ReasoningTimeline steps={explanation.chain} />}
+        {tab === 2 && <LegalBasis result={result} />}
       </div>
     </div>
   );

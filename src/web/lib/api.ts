@@ -74,6 +74,20 @@ export function fetchKnowledgeStats() {
   return request<KnowledgeStats>("/knowledge/stats");
 }
 
+export function fetchConfig() {
+  return request<{ allow_history_delete: boolean }>("/config");
+}
+
+export function deleteSession(sessionId: string) {
+  return request<{ deleted: number }>(`/history/sessions/${encodeURIComponent(sessionId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function deleteAllSessions() {
+  return request<{ deleted: number }>("/history/sessions", { method: "DELETE" });
+}
+
 export function consultRecordOf(item: HistoryItem): ConsultRecord | null {
   if (item.api_type !== "consult") return null;
   return (item.results[0] as ConsultRecord | undefined) ?? null;

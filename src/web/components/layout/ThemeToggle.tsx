@@ -5,22 +5,15 @@ import { useSyncExternalStore } from "react";
 
 import { IconButton } from "@/components/ui/Button";
 
-const DARK_QUERY = "(prefers-color-scheme: dark)";
-
+// Light unless the user picked dark.
 function isDark() {
-  const chosen = document.documentElement.dataset.theme;
-  return chosen ? chosen === "dark" : window.matchMedia(DARK_QUERY).matches;
+  return document.documentElement.dataset.theme === "dark";
 }
 
 function subscribe(notify: () => void) {
-  const media = window.matchMedia(DARK_QUERY);
-  media.addEventListener("change", notify);
   const observer = new MutationObserver(notify);
   observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  return () => {
-    media.removeEventListener("change", notify);
-    observer.disconnect();
-  };
+  return () => observer.disconnect();
 }
 
 export function ThemeToggle() {

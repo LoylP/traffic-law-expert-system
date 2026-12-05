@@ -8,7 +8,7 @@ type FineRangeBarProps = {
   allowed: [number, number] | null;
 };
 
-/** Min–max bar with the midpoint and the recommended fine. */
+/** Min, midpoint and max of the frame, with the position of the recommended fine. */
 export function FineRangeBar({ range: [min, max], recommended, allowed }: FineRangeBarProps) {
   const middle = (min + max) / 2;
   const position = (value: number) =>
@@ -24,8 +24,12 @@ export function FineRangeBar({ range: [min, max], recommended, allowed }: FineRa
   return (
     <figure
       aria-label={`Khung phạt từ ${formatMoney(min)} đến ${formatMoney(max)}, mức trung bình ${formatMoney(middle)}, mức đề xuất ${formatMoney(recommended)}. ${note}.`}
-      className="tabular-nums"
+      className="space-y-1 tabular-nums"
     >
+      <p className="text-[13px] text-fg-muted">
+        Đề xuất{" "}
+        <strong className="text-xl font-bold text-highlight">{formatMoney(recommended)}</strong>
+      </p>
       <div aria-hidden className="relative mx-2 h-6">
         <div className="absolute inset-x-0 top-2 h-2 rounded-full bg-surface-2 ring-1 ring-line ring-inset" />
         {shaded && (
@@ -40,37 +44,34 @@ export function FineRangeBar({ range: [min, max], recommended, allowed }: FineRa
             }}
           />
         )}
+        <div className="absolute top-0.5 left-1/2 h-5 w-0.5 -translate-x-1/2 bg-fg-subtle" />
         <div
-          className="absolute top-0.5 h-5 w-0.5 -translate-x-1/2 bg-fg-subtle"
-          style={{ left: `${position(middle)}%` }}
-        />
-        <div
-          className="absolute top-1 size-4 -translate-x-1/2 rounded-full border-[3px] border-surface bg-primary shadow ring-1 ring-primary"
+          className="absolute top-1 size-4 -translate-x-1/2 rounded-full border-[3px] border-surface bg-highlight shadow ring-1 ring-highlight"
           style={{ left: `${position(recommended)}%` }}
         />
       </div>
-      <div aria-hidden className="flex justify-between text-xs text-fg-subtle">
-        <span>{formatMoney(min)}</span>
-        <span>{formatMoney(max)}</span>
+      <div aria-hidden className="grid grid-cols-3 text-xs text-fg-subtle">
+        <span>
+          Thấp nhất
+          <span className="block text-fg-muted">{formatMoney(min)}</span>
+        </span>
+        <span className="text-center">
+          Trung bình
+          <span className="block text-fg-muted">{formatMoney(middle)}</span>
+        </span>
+        <span className="text-right">
+          Cao nhất
+          <span className="block text-fg-muted">{formatMoney(max)}</span>
+        </span>
       </div>
-      <figcaption className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="h-3 w-0.5 bg-fg-subtle" />
-          Trung bình {formatMoney(middle)}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-2.5 rounded-full bg-primary" />
-          Đề xuất <strong className="font-semibold text-fg">{formatMoney(recommended)}</strong>
-        </span>
-        <span
-          className={clsx(
-            "basis-full",
-            direction === "up" && "text-bad-fg",
-            direction === "down" && "text-good-fg",
-          )}
-        >
-          {note}.
-        </span>
+      <figcaption
+        className={clsx(
+          "text-xs text-fg-muted",
+          direction === "up" && "text-bad-fg",
+          direction === "down" && "text-good-fg",
+        )}
+      >
+        {note}.
       </figcaption>
     </figure>
   );

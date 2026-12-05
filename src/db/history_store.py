@@ -94,3 +94,21 @@ class QueryHistoryDB:
         item = dict(row)
         item["results"] = json.loads(item.pop("results_json"))
         return item
+
+    def delete_consult_session(self, session_id: str) -> int:
+        """Delete every consult record of one session; returns the number of rows."""
+        with self._get_conn() as conn:
+            cursor = conn.execute("""
+                DELETE FROM query_history
+                WHERE api_type = 'consult'
+                  AND json_extract(results_json, '$[0].session_id') = ?
+            """, (session_id,))
+            conn.commit()
+            return cursor.rowcount
+
+    def delete_consult_sessions(self) -> int:
+        """Delete all consult records. Hybrid and LLM search records are kept."""
+        with self._get_conn() as conn:
+            cursor = conn.execute("DELETE FROM query_history WHERE api_type = 'consult'")
+            conn.commit()
+            return cursor.rowcount

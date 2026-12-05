@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 type SheetProps = {
   open: boolean;
   onClose: () => void;
-  side: "left" | "bottom" | "center";
+  side: "left" | "right" | "center" | "confirm";
   label: string;
   children: React.ReactNode;
 };
@@ -26,7 +26,8 @@ export function Sheet({ open, onClose, side, label, children }: SheetProps) {
     <dialog
       ref={ref}
       aria-label={label}
-      onClose={onClose}
+      // Events of a dialog nested inside this one must not close it.
+      onClose={(event) => event.target === ref.current && onClose()}
       // A click on the dialog element itself is a click on the backdrop.
       onClick={(event) => event.target === ref.current && onClose()}
       className={clsx("sheet", `sheet-${side}`)}

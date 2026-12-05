@@ -1,13 +1,14 @@
-import { Info, MessageSquarePlus, PanelRightOpen, ScanSearch } from "lucide-react";
+import { BookOpenText, Info, MessageSquarePlus } from "lucide-react";
 
 import { BranchList } from "@/components/expert/BranchList";
 import { FollowUpQuestion } from "@/components/expert/FollowUpQuestion";
 import { PenaltySummary } from "@/components/expert/PenaltySummary";
 import { StatusBanner } from "@/components/expert/StatusBanner";
-import { ViolationCard } from "@/components/expert/ViolationCard";
+import { ViolationRows } from "@/components/expert/ViolationRows";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { shortSummary } from "@/lib/explain";
 import type { ConsultResponse } from "@/types/chat";
 
 export type ConsultActions = {
@@ -32,20 +33,49 @@ export function ConsultAnswer({
 }: ConsultAnswerProps) {
   const { status, violations, notes } = result;
   const stopped = status === "unknown" || status === "out_of_scope";
+  const branches = result.branches ?? [];
+  const asking = status === "need_info";
+  const hasCard = !stopped && (!asking || violations.length > 0 || branches.length > 0);
+
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      {onExplain && (!stopped || result.explanation.chain.length > 0) && (
+        <Button
+          variant={explaining ? "primary" : "outline"}
+          onClick={onExplain}
+          aria-pressed={explaining}
+        >
+          <BookOpenText size={18} aria-hidden />
+          Xem giải thích & căn cứ
+        </Button>
+      )}
+      <CopyButton
+        text={result.answer_text}
+        ariaLabel="Sao chép câu trả lời"
+        className="min-h-9 rounded-xl px-3 text-sm font-medium text-fg-muted hover:bg-surface-2"
+      >
+        Sao chép
+      </CopyButton>
+      {onFollowUp && (
+        <Button variant="ghost" onClick={onFollowUp}>
+          <MessageSquarePlus size={18} aria-hidden />
+          Hỏi tiếp
+        </Button>
+      )}
+    </div>
+  );
 
   return (
     <div className="@container space-y-3">
-      {stopped ? (
+      {stopped && (
         <StatusBanner
           status={status}
-          reasons={notes.length ? notes : [result.summary_text]}
+          reason={notes[0] ?? result.summary_text}
           onSuggest={onSuggest}
         />
-      ) : (
-        <p className="whitespace-pre-line">{result.summary_text}</p>
       )}
 
-      {status === "need_info" && (
+      {asking && (
         <FollowUpQuestion
           key={result.questions[0]?.rule_id}
           questions={result.questions}
@@ -54,57 +84,31 @@ export function ConsultAnswer({
         />
       )}
 
-      {violations.length > 0 && (
-        <>
-          <PenaltySummary result={result} />
-          <h2 className="pt-1 text-sm font-semibold text-fg-muted">
-            {status === "need_info"
-              ? "Hành vi đã xác định được (kết quả tạm thời)"
-              : `${violations.length} hành vi vi phạm`}
-          </h2>
-          {violations.map((violation) => (
-            <ViolationCard key={violation.citation_id} violation={violation} />
-          ))}
-        </>
+      {hasCard ? (
+        <article className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
+          {violations.length > 0 && <PenaltySummary result={result} />}
+          {!asking && <p className="whitespace-pre-line">{shortSummary(result.summary_text)}</p>}
+          {violations.length > 0 && (
+            <div className="border-t border-line">
+              <ViolationRows violations={violations} chain={result.explanation.chain} />
+            </div>
+          )}
+          {branches.length > 0 && (
+            <BranchList branches={branches} dependsOn={result.depends_on ?? []} />
+          )}
+          {actions}
+          <p className="border-t border-line pt-3 text-xs text-fg-subtle">
+            Kết quả mang tính tham khảo, không thay thế quyết định xử phạt của cơ quan có thẩm
+            quyền.
+          </p>
+        </article>
+      ) : (
+        actions
       )}
-
-      {result.branches && result.branches.length > 0 && (
-        <BranchList branches={result.branches} dependsOn={result.depends_on ?? []} />
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {onExplain && (
-          <Button
-            variant={explaining ? "primary" : "outline"}
-            onClick={onExplain}
-            aria-pressed={explaining}
-          >
-            <PanelRightOpen size={18} aria-hidden />
-            Vì sao?
-          </Button>
-        )}
-        <CopyButton
-          text={result.answer_text}
-          ariaLabel="Sao chép câu trả lời"
-          className="min-h-9 rounded-xl px-3 text-sm font-medium text-fg-muted hover:bg-surface-2"
-        >
-          Sao chép
-        </CopyButton>
-        {onFollowUp && (
-          <Button variant="ghost" onClick={onFollowUp}>
-            <MessageSquarePlus size={18} aria-hidden />
-            Hỏi tiếp
-          </Button>
-        )}
-      </div>
 
       {!stopped &&
         notes.map((note) => (
-          <Callout
-            key={note}
-            icon={note.includes("tìm kiếm ngữ nghĩa") ? ScanSearch : Info}
-            tone={note.includes("tìm kiếm ngữ nghĩa") ? "info" : "neutral"}
-          >
+          <Callout key={note} icon={Info}>
             {note}
           </Callout>
         ))}
