@@ -1,5 +1,14 @@
 # Changelog
 
+## Giao diện demo và xoá lịch sử
+- API: thêm `DELETE /history/sessions/{session_id}`, `DELETE /history/sessions` (chỉ xoá bản ghi `consult`) và `GET /config`. Công tắc `ALLOW_HISTORY_DELETE` (`.env`, mặc định `false`): khi tắt, hai endpoint xoá trả 403 và web ẩn nút xoá. Response của `/consult` và các endpoint `/history*` cũ không đổi.
+- Web, lịch sử: sidebar nhóm “Hôm nay / 7 ngày trước / Cũ hơn”, nút × kèm “Hoàn tác” trong 5 giây, “Xoá tất cả” có xác nhận. Trang Lịch sử gom theo phiên tư vấn, có tìm kiếm và xoá từng phiên.
+- Web, màn hình chính và thẻ: thẻ câu hỏi mẫu chỉ điền vào ô nhập; thẻ kết quả gọn (tổng tiền, điểm GPLX, danh sách vi phạm); thẻ hỏi lại có dòng “Đã biết”; thẻ từ chối có gợi ý cách hỏi.
+- Web, giải thích: panel “Giải thích kết quả” gồm 3 tab (dữ kiện, chuỗi suy luận, căn cứ và cách tính).
+- Giao diện sáng là mặc định, màu chủ đạo `#0047AB`, nhấn `#E8710A` cho số tiền.
+- Test: `tests/test_history_delete.py`.
+- Sửa nhỏ: toast ghi “Đã xoá phiên”, “Xoá tất cả” ghim dưới danh sách phiên, console của trình duyệt in giá trị `allow_history_delete` nhận được.
+
 ## P4.1 — bổ sung tri thức trước khi đóng băng eval
 - Tách `ACT_NO_LICENSE` thành 4 act (không có, không phù hợp, hết hạn, không mang theo GPLX; Điều 18) cho ô tô và mô tô; thêm tín hiệu đèn cho xe đạp/xe thô sơ (Điều 9 K2 đ) và người đi bộ (Điều 10 K1 b).
 - Luật mới: 12 classify, 6 derive, 3 note, 3 ask (`verified: false`, đã thêm vào `verify_sheet.csv`). `ACT_RED_LIGHT` và `ACT_NO_LICENSE` chuyển về `verified: false` vì nội dung thay đổi.
